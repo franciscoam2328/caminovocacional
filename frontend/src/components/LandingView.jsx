@@ -1,8 +1,8 @@
-/* eslint-disable @next/next/no-img-element */
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 
-export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin }) {
+export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin, onOpenFeedback }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   return (
     <motion.div
@@ -15,7 +15,7 @@ export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin }) 
       <nav className="fixed top-0 w-full z-50 bg-primary shadow-lg font-manrope antialiased h-[80px]">
         <div className="flex justify-between items-center px-8 h-full max-w-[80rem] mx-auto">
           <a className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-white active:scale-95 transform transition-transform duration-200" href="#!">
-            <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+            <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} priority className="h-16 w-auto object-contain drop-shadow-lg" />
             <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
               Test - Colegio San Marcelo
             </span>
@@ -38,7 +38,7 @@ export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin }) 
         <section className="relative min-h-[819px] flex items-center justify-center pt-lg pb-xl">
           {/* Background Huaca Graphic */}
           <div className="absolute inset-0 z-0 opacity-10 pointer-events-none flex items-center justify-center overflow-hidden">
-            <img alt="Huaca Background" className="w-full h-full object-cover mix-blend-overlay" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmBf9dr6aioJsU5RyB9Kl-fLzAlFMfBpIGM5UH4Q0tRg0aOo23w9546joouXKx1S2cSdvr2_AC0WvGirupkTnU2ZajrAVCgOAwzCmeI-bR6dyy2DnltP9xpOfXku5t1jBJtVBaTFcdvf6CtnmUDZl-DtZQOAgn49MJ_vjcv3FFHcB3dCBjBZNp5bbmNMgA_ftP4l-xkOuWYe4Cqtp_l6bc0wFLiggAlKA8_anO3sP5nj9JLFZ7G6BRV6L-2bO_A8Ky9Fb_Myg9" />
+            <Image alt="Huaca Background" fill sizes="100vw" className="object-cover mix-blend-overlay" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBmBf9dr6aioJsU5RyB9Kl-fLzAlFMfBpIGM5UH4Q0tRg0aOo23w9546joouXKx1S2cSdvr2_AC0WvGirupkTnU2ZajrAVCgOAwzCmeI-bR6dyy2DnltP9xpOfXku5t1jBJtVBaTFcdvf6CtnmUDZl-DtZQOAgn49MJ_vjcv3FFHcB3dCBjBZNp5bbmNMgA_ftP4l-xkOuWYe4Cqtp_l6bc0wFLiggAlKA8_anO3sP5nj9JLFZ7G6BRV6L-2bO_A8Ky9Fb_Myg9" />
             <div className="absolute inset-0 bg-gradient-to-b from-surface/50 to-surface"></div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-gutter relative z-10 w-full items-center">
@@ -65,7 +65,7 @@ export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin }) 
             </div>
             <div className="md:col-span-7 flex justify-center items-center relative h-[500px]">
               <div className="absolute w-[120%] h-[120%] bg-primary-fixed-dim/20 rounded-full blur-[100px] -z-10"></div>
-              <img alt="Estudiante en camino vocacional" className="w-full max-w-[600px] h-auto object-contain drop-shadow-[0_20px_50px_rgba(0,89,187,0.15)]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXKrGxGhyTGJfNXatsa2KG1mtXpK9gmro5AULj50yC9QDtnaPMmGtCfNwC6dk3j2BbOXD6xWZ-wRvha7BOPwXScccahUWTc9hqSpR7jqTq-c80wCbJ6JlS68y-sb9ZFFjw2PYJBfOjP0YyTNlrONEhbWAjf13mcNuiusJ2RKaAAwjQR-xybWBLEEwd11LISBUBgfuJ5Y97jl7mb5Wlh3XYSM1VzV0gnxyB17f7_SjoqBsDTiXmrpGVPaszJ3eYqQsl4d2ShDfH" />
+              <Image alt="Estudiante en camino vocacional" width={600} height={500} priority className="w-full max-w-[600px] h-auto object-contain drop-shadow-[0_20px_50px_rgba(0,89,187,0.15)]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXKrGxGhyTGJfNXatsa2KG1mtXpK9gmro5AULj50yC9QDtnaPMmGtCfNwC6dk3j2BbOXD6xWZ-wRvha7BOPwXScccahUWTc9hqSpR7jqTq-c80wCbJ6JlS68y-sb9ZFFjw2PYJBfOjP0YyTNlrONEhbWAjf13mcNuiusJ2RKaAAwjQR-xybWBLEEwd11LISBUBgfuJ5Y97jl7mb5Wlh3XYSM1VzV0gnxyB17f7_SjoqBsDTiXmrpGVPaszJ3eYqQsl4d2ShDfH" />
             </div>
           </div>
         </section>
@@ -140,17 +140,70 @@ export default function LandingView({ onStart, onGoHome, onGoTest, onGoAdmin }) 
             </div>
           </div>
         </section>
+
+        {/* Disponibilidad 24/7 y Horario de Atención Institucional */}
+        <section className="pb-xl">
+          <div className="rounded-[2rem] bg-white/80 backdrop-blur-md border border-slate-200/80 shadow-[0_8px_32px_rgba(0,89,187,0.06)] p-6 md:p-8 flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold w-fit">
+                <span className="material-symbols-outlined text-sm">schedule</span>
+                Horarios de Acceso y Atención
+              </div>
+              <h3 className="font-headline-md text-xl md:text-2xl font-bold text-on-surface">
+                ¿Cuándo puedes usar la página o pedir ayuda?
+              </h3>
+              <p className="text-sm text-on-surface-variant leading-relaxed max-w-3xl">
+                Puedes ingresar en cualquier momento del día. Si nadie usó la página recientemente, la primera vez que inicies sesión puede tardar <strong>entre 30 segundos y 1 minuto</strong> en cargar mientras se prepara; solo espera un momento sin cerrar la ventana.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-5 rounded-2xl bg-blue-50/70 border border-blue-100 flex flex-col gap-1">
+                <div className="flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+                  <span className="material-symbols-outlined text-base">public</span>
+                  Página Web y Test Vocacional
+                </div>
+                <p className="text-base font-black text-slate-800 mt-1">Disponible todo el día (24/7)</p>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Realiza tu test cuando lo necesites y descarga tu reporte en PDF de inmediato.
+                </p>
+              </div>
+              <div className="p-5 rounded-2xl bg-amber-50/70 border border-amber-100 flex flex-col gap-1">
+                <div className="flex items-center gap-2 text-amber-700 font-bold text-xs uppercase tracking-wider">
+                  <span className="material-symbols-outlined text-base">support_agent</span>
+                  Atención de Tutoría (Colegio)
+                </div>
+                <p className="text-base font-black text-slate-800 mt-1">Lunes a Viernes: 2:00 p.m. – 6:00 p.m.</p>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Para crear, cambiar o recuperar tu contraseña, enviar resultados a padres por WhatsApp o actualizar/eliminar tus datos.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer Shared Component */}
       <footer className="bg-slate-50 dark:bg-slate-950 w-full py-12 border-t border-slate-200 dark:border-slate-800 font-manrope text-sm mt-xl">
-        <div className="max-w-[80rem] mx-auto px-8 flex justify-between items-center">
+        <div className="max-w-[80rem] mx-auto px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="text-on-surface-variant font-medium">
             © 2026 Colegio San Marcelo. Formando líderes para el mañana. Una herramienta gratuita de orientación vocacional para nuestra comunidad educativa.
           </div>
-          <button onClick={onGoAdmin} className="text-slate-300 hover:text-slate-400 transition-colors" title="Acceso Administrativo">
-            <span className="material-symbols-outlined text-[16px]">lock</span>
-          </button>
+          <div className="flex items-center gap-4">
+            {onOpenFeedback && (
+              <button
+                type="button"
+                onClick={onOpenFeedback}
+                className="text-xs font-semibold text-slate-500 hover:text-primary transition-colors flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[16px]">rate_review</span>
+                Enviar comentario
+              </button>
+            )}
+            <button onClick={onGoAdmin} className="text-slate-300 hover:text-slate-400 transition-colors" title="Acceso Administrativo">
+              <span className="material-symbols-outlined text-[16px]">lock</span>
+            </button>
+          </div>
         </div>
       </footer>
 

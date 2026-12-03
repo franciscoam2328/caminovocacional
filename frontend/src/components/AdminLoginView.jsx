@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { loginUser } from '@/infrastructure/api';
 
@@ -7,11 +7,15 @@ export default function AdminLoginView({ onLoginSuccess, onGoHome }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
+  const wakeTimerRef = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+    setIsWakingUp(false);
     setError('');
+    wakeTimerRef.current = setTimeout(() => setIsWakingUp(true), 3000);
 
     try {
       const res = await loginUser(username.trim(), password.trim());
@@ -28,7 +32,9 @@ export default function AdminLoginView({ onLoginSuccess, onGoHome }) {
         setError(err.message || 'Credenciales administrativas incorrectas.');
       }
     } finally {
+      clearTimeout(wakeTimerRef.current);
       setIsLoading(false);
+      setIsWakingUp(false);
     }
   };
 
@@ -99,10 +105,20 @@ export default function AdminLoginView({ onLoginSuccess, onGoHome }) {
 
             <button
               type="submit"
-              className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-4 rounded-xl shadow-[0_8px_20px_rgba(0,112,234,0.3)] hover:shadow-[0_8px_20px_rgba(0,112,234,0.5)] transition-all flex items-center justify-center gap-2 mt-4"
+              disabled={isLoading}
+              className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-4 rounded-xl shadow-[0_8px_20px_rgba(0,112,234,0.3)] hover:shadow-[0_8px_20px_rgba(0,112,234,0.5)] disabled:opacity-60 transition-all flex items-center justify-center gap-2 mt-4"
             >
-              Iniciar Sesión
-              <span className="material-symbols-outlined">login</span>
+              {isLoading ? (
+                <>
+                  <span className="material-symbols-outlined animate-spin">autorenew</span>
+                  {isWakingUp ? "Activando servidor seguro..." : "Verificando..."}
+                </>
+              ) : (
+                <>
+                  Iniciar Sesión
+                  <span className="material-symbols-outlined">login</span>
+                </>
+              )}
             </button>
           </form>
         </div>

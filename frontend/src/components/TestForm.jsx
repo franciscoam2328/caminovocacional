@@ -1,7 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { QUESTIONS } from "../core/questions";
 import { predictVocationalCluster } from "../infrastructure/api";
@@ -90,7 +90,7 @@ export default function TestForm({ studentName, studentCode, avatar, onComplete,
         <div className="flex justify-between items-center px-8 h-20 max-w-[80rem] mx-auto w-full font-manrope antialiased">
           <div className="flex items-center gap-12 w-full">
             <div className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-white font-manrope">
-              <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+              <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} className="h-16 w-auto object-contain drop-shadow-lg" />
               <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
               Test - Colegio San Marcelo
             </span>
@@ -117,23 +117,29 @@ export default function TestForm({ studentName, studentCode, avatar, onComplete,
           
           {/* Left Side: 2.5D Journey Path & Avatar */}
           <div className="w-full h-full min-h-[400px] lg:min-h-[600px] rounded-xl overflow-hidden relative shadow-[0_4px_20px_rgba(0,123,255,0.08)] bg-white border border-white/50">
-            <motion.img 
+            <motion.div
               key={avatarUrl}
               initial={{ opacity: 0, y: 20 }}
-              animate={{ 
-                opacity: 0.9, 
+              animate={{
+                opacity: 0.9,
                 scale: selectedOption !== null ? [1, 1.05, 1] : 1,
                 y: selectedOption !== null ? 0 : [0, -10, 0]
               }}
-              transition={{ 
+              transition={{
                 opacity: { duration: 0.5 },
                 y: { duration: 4, repeat: Infinity, ease: "easeInOut" },
                 scale: { duration: 0.3 }
               }}
-              alt="Avatar de estudiante en el camino vocacional" 
-              className="absolute inset-0 w-full h-full object-cover object-center p-8 lg:p-12 mix-blend-multiply" 
-              src={avatarUrl} 
-            />
+              className="absolute inset-0 w-full h-full p-8 lg:p-12"
+            >
+              <Image
+                alt="Avatar de estudiante en el camino vocacional"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover object-center mix-blend-multiply"
+                src={avatarUrl}
+              />
+            </motion.div>
             {/* Overlay Gradient to blend with background */}
             <div className="absolute inset-0 bg-gradient-to-t from-surface-bright/80 via-transparent to-transparent"></div>
           </div>

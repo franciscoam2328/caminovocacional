@@ -1,11 +1,11 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import HollandPrintReport from './HollandPrintReport';
 
-export default function ResultDisplay({ data, avatar, onRestart }) {
+export default function ResultDisplay({ data, avatar, onRestart, onOpenFeedback }) {
   const recommendedCareers = data?.carreras_recomendadas || [];
   const mainCareer = recommendedCareers[0] || null;
   const altCareers = recommendedCareers.slice(1, 3);
@@ -69,7 +69,7 @@ export default function ResultDisplay({ data, avatar, onRestart }) {
         <div className="flex justify-between items-center w-full px-8 h-full max-w-[1280px] mx-auto">
           <div className="grid grid-cols-3 items-center w-full">
             <div className="flex items-center gap-3 text-xl font-extrabold tracking-tighter text-white font-headline-md">
-              <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+              <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} className="h-16 w-auto object-contain drop-shadow-lg" />
               <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
                 Test - Colegio San Marcelo
               </span>
@@ -97,13 +97,15 @@ export default function ResultDisplay({ data, avatar, onRestart }) {
           <div className="absolute -right-20 -top-20 w-80 h-80 bg-tertiary-container/20 rounded-full blur-3xl"></div>
           
           <div className="w-56 h-56 rounded-full overflow-hidden border-4 border-white shadow-2xl shrink-0 relative z-10 bg-white ring-8 ring-white/50">
-            <img 
-              alt="Avatar graduado" 
-              className="w-full h-full object-cover scale-[2.2] origin-[50%_15%]" 
-              src={avatar === 'femenino' 
+            <Image
+              alt="Avatar graduado"
+              width={224}
+              height={224}
+              className="w-full h-full object-cover scale-[2.2] origin-[50%_15%]"
+              src={avatar === 'femenino'
                 ? "/avatars/girl_graduate.png"
-                : "/avatars/boy_graduate.png" 
-              } 
+                : "/avatars/boy_graduate.png"
+              }
             />
           </div>
           
@@ -120,6 +122,16 @@ export default function ResultDisplay({ data, avatar, onRestart }) {
             </p>
           </div>
         </header>
+
+        {/* Aviso de Modo de Contingencia si la nube estuvo temporalmente inaccesible */}
+        {data.modo_contingencia && (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-medium flex items-center gap-3 print:hidden">
+            <span className="material-symbols-outlined text-amber-600 shrink-0">cloud_off</span>
+            <span>
+              <strong>Modo de contingencia activo:</strong> tu evaluación se procesó localmente para no interrumpir tu sesión. Descarga tu reporte en PDF ahora para conservar tu resultado.
+            </span>
+          </div>
+        )}
 
         {/* Print-only Holland Detailed Report */}
         <HollandPrintReport data={data} />
@@ -314,6 +326,29 @@ export default function ResultDisplay({ data, avatar, onRestart }) {
                   <span className="material-symbols-outlined relative z-10 text-xl">download</span>
                   <span className="relative z-10">Descargar PDF</span>
                 </button>
+
+                {/* Aviso de Uso Sostenible (Nudge Verde) y Horario Escolar */}
+                <div className="mt-3 p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] text-emerald-900 space-y-1.5 print:hidden">
+                  <p className="flex items-start gap-1.5 leading-relaxed">
+                    <span className="material-symbols-outlined text-emerald-600 text-[16px] shrink-0 mt-0.5">eco</span>
+                    <span><strong>Uso responsable:</strong> prioriza conservar tu reporte en formato PDF digital o compartirlo por WhatsApp; evita imprimirlo en papel salvo que sea necesario.</span>
+                  </p>
+                  <p className="flex items-start gap-1.5 text-slate-600 leading-relaxed pt-1 border-t border-emerald-200/60">
+                    <span className="material-symbols-outlined text-primary text-[15px] shrink-0 mt-0.5">schedule</span>
+                    <span><strong>Tutoría y envío oficial a padres:</strong> Lunes a Viernes, de 2:00 p.m. a 6:00 p.m.</span>
+                  </p>
+                </div>
+
+                {onOpenFeedback && (
+                  <button
+                    type="button"
+                    onClick={onOpenFeedback}
+                    className="w-full mt-1 py-2.5 px-4 rounded-xl text-xs font-bold text-slate-500 hover:text-primary hover:bg-slate-50 border border-slate-200 transition-colors flex items-center justify-center gap-1.5 print:hidden"
+                  >
+                    <span className="material-symbols-outlined text-sm">rate_review</span>
+                    ¿Cómo estuvo la plataforma? Enviar comentario
+                  </button>
+                )}
               </div>
             </div>
           </aside>

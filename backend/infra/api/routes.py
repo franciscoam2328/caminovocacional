@@ -1,8 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
+from typing import Optional
 import json
 import os
 import math
 import sqlite3
+import threading
 import unicodedata
 from datetime import datetime
 from .schemas import (
@@ -13,13 +15,16 @@ from .schemas import (
     UpdateOfferSchema, 
     CreateCareerSchema,
     UpdateCareerSchema,
-    CreateUniversitySchema
+    CreateUniversitySchema,
+    FeedbackInputSchema,
 )
 from backend.infra.db.database import (
     get_db_connection, 
     verify_password, 
     hash_password,
-    DBIntegrityError
+    DBIntegrityError,
+    is_postgres_connection,
+    trigger_background_snapshot,
 )
 
 def normalize_text(text: str) -> str:
@@ -40,7 +45,126 @@ def cosine_similarity(v1, v2):
     return dot_product / (norm_v1 * norm_v2)
 
 router = APIRouter()
-DATA_PATH = "backend/infra/data/data_oferta_educativa.json"
+DATA_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "data_oferta_educativa.json")
+
+# Caché en memoria RAM para el catálogo y vectores O*NET (Software Verde: evita I/O y SQL repetitivos)
+_CACHE_LOCK = threading.Lock()
+_JSON_CAREERS_CACHE = None
+_PREDICT_CATALOG_CACHE = None
+_ADMIN_CATALOG_CACHE = None
+
+
+def _load_json_careers_once():
+    """Carga el archivo JSON base de O*NET en memoria RAM una sola vez."""
+    global _JSON_CAREERS_CACHE
+    if _JSON_CAREERS_CACHE is not None:
+        return _JSON_CAREERS_CACHE
+
+    with _CACHE_LOCK:
+        if _JSON_CAREERS_CACHE is not None:
+            return _JSON_CAREERS_CACHE
+        carreras_base = []
+        candidate_paths = [DATA_PATH, "backend/infra/data/data_oferta_educativa.json"]
+        for path in candidate_paths:
+            if os.path.exists(path):
+                try:
+                    with open(path, "r", encoding="utf-8") as f:
+                        carreras_base = json.load(f).get("carreras", [])
+                    break
+                except Exception as e:
+                    print("Aviso al leer JSON base:", e)
+        _JSON_CAREERS_CACHE = carreras_base
+        return _JSON_CAREERS_CACHE
+
+
+def invalidate_catalog_cache():
+    """Invalida las cachés de catálogo en RAM tras cualquier cambio del administrador."""
+    global _PREDICT_CATALOG_CACHE, _ADMIN_CATALOG_CACHE
+    with _CACHE_LOCK:
+        _PREDICT_CATALOG_CACHE = None
+        _ADMIN_CATALOG_CACHE = None
+
+
+def is_catalog_cache_loaded() -> bool:
+    return _PREDICT_CATALOG_CACHE is not None
+
+
+def get_predict_catalog():
+    """Retorna el catálogo combinado de carreras y ofertas desde memoria RAM (o lo construye una vez)."""
+    global _PREDICT_CATALOG_CACHE
+    if _PREDICT_CATALOG_CACHE is not None:
+        return _PREDICT_CATALOG_CACHE
+
+    with _CACHE_LOCK:
+        if _PREDICT_CATALOG_CACHE is not None:
+            return _PREDICT_CATALOG_CACHE
+
+        carreras_base = _load_json_careers_once()
+        carreras_json_map = {normalize_text(c["nombre_mostrar"]): c for c in carreras_base}
+        carreras_para_evaluar = []
+
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor()
+            cursor.execute("SELECT id, cluster_id, area_nombre, nombre FROM carreras")
+            db_carreras = [dict(r) for r in cursor.fetchall()]
+
+            cursor.execute("""
+                SELECT o.carrera_id, u.siglas, u.nombre as universidad_nombre, u.tipo, o.costo_promedio, o.matricula
+                FROM oferta_universidad o
+                JOIN universidades u ON o.universidad_id = u.id
+            """)
+            ofertas_raw = [dict(r) for r in cursor.fetchall()]
+            ofertas_por_carrera = {}
+            for off in ofertas_raw:
+                cid = off["carrera_id"]
+                if cid not in ofertas_por_carrera:
+                    ofertas_por_carrera[cid] = []
+                ofertas_por_carrera[cid].append({
+                    "nombre": off["siglas"] or off["universidad_nombre"],
+                    "tipo": off["tipo"],
+                    "costo_promedio": f"S/ {int(off['costo_promedio'])}" if off["costo_promedio"] > 0 else "S/ 0",
+                    "matricula": f"S/ {int(off['matricula'])}" if off["matricula"] > 0 else "S/ 0"
+                })
+
+            for dbc in db_carreras:
+                norm_name = normalize_text(dbc["nombre"])
+                json_match = carreras_json_map.get(norm_name)
+
+                if json_match:
+                    vector_riasec = json_match.get("vector_ideal_riasec", DEFAULT_CENTROID)
+                    descripcion = json_match.get("descripcion", f"Programa profesional de {dbc['nombre']}.")
+                    id_modelo = json_match.get("id_modelo", dbc["area_nombre"])
+                    univs = ofertas_por_carrera.get(dbc["id"]) or json_match.get("universidades", [])
+                else:
+                    vector_riasec = CLUSTER_CENTROIDS.get(dbc["cluster_id"], DEFAULT_CENTROID)
+                    descripcion = f"Carrera profesional en {dbc['area_nombre']} con formación académica integral."
+                    id_modelo = dbc["area_nombre"]
+                    univs = ofertas_por_carrera.get(dbc["id"], [])
+
+                carreras_para_evaluar.append({
+                    "id_modelo": id_modelo,
+                    "nombre_mostrar": dbc["nombre"],
+                    "descripcion": descripcion,
+                    "vector_ideal_riasec": vector_riasec,
+                    "universidades": univs
+                })
+            conn.close()
+        except Exception as e:
+            print("Aviso al consultar carreras en BD, usando fallback JSON:", e)
+            carreras_para_evaluar = carreras_base
+
+        if not carreras_para_evaluar:
+            carreras_para_evaluar = carreras_base
+
+        _PREDICT_CATALOG_CACHE = carreras_para_evaluar
+        return _PREDICT_CATALOG_CACHE
+
+
+def warm_up_catalog_cache():
+    """Pre-carga el catálogo en memoria RAM al iniciar la API."""
+    _load_json_careers_once()
+    get_predict_catalog()
 
 # Centroides psicométricos oficiales RIASEC [R, I, A, S, E, C] por Clúster / Área Vocacional
 CLUSTER_CENTROIDS = {
@@ -113,75 +237,8 @@ def predict_vocational_cluster(data: TestInputSchema):
     
     estudiante_vector = [r_sum, i_sum, a_sum, s_sum, e_sum, c_sum]
     
-    # 1. Cargar carreras base desde JSON para preservar centroides calibrados de O*NET
-    carreras_base = []
-    if os.path.exists(DATA_PATH):
-        try:
-            with open(DATA_PATH, "r", encoding="utf-8") as f:
-                carreras_base = json.load(f).get("carreras", [])
-        except Exception as e:
-            print("Aviso al leer JSON base:", e)
-
-    carreras_json_map = {normalize_text(c["nombre_mostrar"]): c for c in carreras_base}
-    carreras_para_evaluar = []
-
-    # 2. Cargar todas las carreras y ofertas de la base de datos (incluyendo las creadas por el admin)
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        cursor.execute("SELECT id, cluster_id, area_nombre, nombre FROM carreras")
-        db_carreras = [dict(r) for r in cursor.fetchall()]
-
-        # Traer ofertas universitarias en vivo
-        cursor.execute("""
-            SELECT o.carrera_id, u.siglas, u.nombre as universidad_nombre, u.tipo, o.costo_promedio, o.matricula
-            FROM oferta_universidad o
-            JOIN universidades u ON o.universidad_id = u.id
-        """)
-        ofertas_raw = [dict(r) for r in cursor.fetchall()]
-        ofertas_por_carrera = {}
-        for off in ofertas_raw:
-            cid = off["carrera_id"]
-            if cid not in ofertas_por_carrera:
-                ofertas_por_carrera[cid] = []
-            ofertas_por_carrera[cid].append({
-                "nombre": off["siglas"] or off["universidad_nombre"],
-                "tipo": off["tipo"],
-                "costo_promedio": f"S/ {int(off['costo_promedio'])}" if off["costo_promedio"] > 0 else "S/ 0",
-                "matricula": f"S/ {int(off['matricula'])}" if off["matricula"] > 0 else "S/ 0"
-            })
-
-        for dbc in db_carreras:
-            norm_name = normalize_text(dbc["nombre"])
-            json_match = carreras_json_map.get(norm_name)
-
-            if json_match:
-                # Carrera pre-calibrada: usa vector ideal específico de O*NET
-                vector_riasec = json_match.get("vector_ideal_riasec", DEFAULT_CENTROID)
-                descripcion = json_match.get("descripcion", f"Programa profesional de {dbc['nombre']}.")
-                id_modelo = json_match.get("id_modelo", dbc["area_nombre"])
-                univs = ofertas_por_carrera.get(dbc["id"]) or json_match.get("universidades", [])
-            else:
-                # Carrera nueva creada por Administrador: asigna AUTOMÁTICAMENTE el centroide de su clúster
-                vector_riasec = CLUSTER_CENTROIDS.get(dbc["cluster_id"], DEFAULT_CENTROID)
-                descripcion = f"Carrera profesional en {dbc['area_nombre']} con formación académica integral."
-                id_modelo = dbc["area_nombre"]
-                univs = ofertas_por_carrera.get(dbc["id"], [])
-
-            carreras_para_evaluar.append({
-                "id_modelo": id_modelo,
-                "nombre_mostrar": dbc["nombre"],
-                "descripcion": descripcion,
-                "vector_ideal_riasec": vector_riasec,
-                "universidades": univs
-            })
-        conn.close()
-    except Exception as e:
-        print("Aviso al consultar carreras en BD, usando fallback JSON:", e)
-        carreras_para_evaluar = carreras_base
-
-    if not carreras_para_evaluar:
-        carreras_para_evaluar = carreras_base
+    # 1 y 2. Obtener catálogo de carreras y ofertas desde caché en memoria RAM (sin relectura de disco/SQL)
+    carreras_para_evaluar = get_predict_catalog()
 
     # 3. Aplicar K-NN por Similitud de Cosenos sobre todas las carreras
     distancias = []
@@ -207,8 +264,11 @@ def predict_vocational_cluster(data: TestInputSchema):
         del c["distancia"]
 
     # PERSISTENCIA EN BASE DE DATOS
+    modo_contingencia = False
+    conn = None
     try:
         conn = get_db_connection()
+        modo_contingencia = not is_postgres_connection(conn)
         cursor = conn.cursor()
         usuario_id = None
         if data.codigo_estudiante:
@@ -231,11 +291,12 @@ def predict_vocational_cluster(data: TestInputSchema):
         carrera_top_nombre = carreras_recomendadas[0]["nombre_mostrar"] if carreras_recomendadas else "General"
         area_predicha = sorted_puntajes[0][0] # Nombre del perfil dominante
 
+        safe_user_id = usuario_id if (usuario_id is not None or is_postgres_connection(conn)) else 0
         cursor.execute("""
             INSERT INTO evaluaciones (usuario_id, nombre_estudiante, cluster_predicho, area_recomendada, carrera_top, holland_code, respuestas_json, estado)
             VALUES (?, ?, ?, ?, ?, ?, ?, 'Completado')
         """, (
-            usuario_id,
+            safe_user_id,
             data.nombre_estudiante,
             1,
             area_predicha,
@@ -244,16 +305,28 @@ def predict_vocational_cluster(data: TestInputSchema):
             json.dumps(data.respuestas)
         ))
         conn.commit()
-        conn.close()
     except Exception as e:
+        if conn is not None:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
         print("Aviso: no se pudo persistir evaluación en BD:", e)
+        modo_contingencia = True
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
 
 
     return {
         "estudiante": data.nombre_estudiante,
         "codigo_holland": holland_code,
         "puntajes_riasec": puntajes,
-        "carreras_recomendadas": carreras_recomendadas
+        "carreras_recomendadas": carreras_recomendadas,
+        "modo_contingencia": modo_contingencia
     }
 
 # ==============================================================================
@@ -262,6 +335,7 @@ def predict_vocational_cluster(data: TestInputSchema):
 @router.get("/admin/dashboard")
 def get_admin_dashboard():
     conn = get_db_connection()
+    modo_contingencia = not is_postgres_connection(conn)
     cursor = conn.cursor()
 
     # 1. Total Tests
@@ -322,17 +396,24 @@ def get_admin_dashboard():
         "total_tests": total_tests,
         "perfil_dominante": perfil_dominante,
         "carrera_mas_sugerida": carrera_mas_sugerida,
-        "ultimos_registros": ultimos_registros
+        "ultimos_registros": ultimos_registros,
+        "modo_contingencia": modo_contingencia
     }
 
 # ==============================================================================
-# PANEL DE ADMINISTRACIÓN - GESTIÓN DE ESTUDIANTES
+# PANEL DE ADMINISTRACIÓN - GESTIÓN DE ESTUDIANTES (CON PAGINACIÓN OPCIONAL)
 # ==============================================================================
 @router.get("/admin/students")
-def list_students():
+def list_students(
+    limit: Optional[int] = Query(None, ge=1, le=200, description="Máximo de registros por página"),
+    offset: int = Query(0, ge=0, description="Desplazamiento inicial para paginación"),
+):
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("""
+    cursor.execute("SELECT COUNT(*) FROM usuarios WHERE rol = 'estudiante'")
+    total = cursor.fetchone()[0]
+
+    base_query = """
         SELECT u.id, u.codigo_estudiante, u.nombre_completo, u.institucion, u.telefono_apoderado,
                DATE(u.fecha_registro) as fecha_registro,
                COALESCE((SELECT estado FROM evaluaciones WHERE usuario_id = u.id ORDER BY id DESC LIMIT 1), 'Pendiente') as estado_test,
@@ -341,10 +422,23 @@ def list_students():
         FROM usuarios u
         WHERE u.rol = 'estudiante'
         ORDER BY u.id DESC
-    """)
+    """
+    if limit is not None:
+        cursor.execute(base_query + " LIMIT ? OFFSET ?", (limit, offset))
+        effective_limit = limit
+    else:
+        cursor.execute(base_query)
+        effective_limit = total
+
     students = [dict(r) for r in cursor.fetchall()]
     conn.close()
-    return {"students": students}
+    return {
+        "students": students,
+        "total": total,
+        "limit": effective_limit,
+        "offset": offset,
+        "has_more": (offset + len(students)) < total
+    }
 
 @router.post("/admin/students")
 def create_student(data: CreateStudentSchema):
@@ -372,6 +466,7 @@ def create_student(data: CreateStudentSchema):
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    trigger_background_snapshot(force=True)
     return {
         "status": "success",
         "message": "Estudiante creado correctamente",
@@ -449,6 +544,7 @@ def update_student(student_id: int, data: UpdateStudentSchema):
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Estudiante actualizado correctamente."}
 
 @router.delete("/admin/students/{student_id}")
@@ -467,11 +563,15 @@ def delete_student(student_id: int):
         # 2. Eliminar usuario
         cursor.execute("DELETE FROM usuarios WHERE id = ?", (student_id,))
         conn.commit()
+    except HTTPException:
+        conn.close()
+        raise
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Estudiante y sus evaluaciones asociadas eliminados correctamente."}
 
 
@@ -480,32 +580,41 @@ def delete_student(student_id: int):
 # ==============================================================================
 @router.get("/admin/catalog")
 def get_catalog():
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    global _ADMIN_CATALOG_CACHE
+    if _ADMIN_CATALOG_CACHE is not None:
+        return _ADMIN_CATALOG_CACHE
 
-    cursor.execute("SELECT id, siglas, nombre, tipo FROM universidades ORDER BY siglas ASC")
-    universidades = [dict(r) for r in cursor.fetchall()]
+    with _CACHE_LOCK:
+        if _ADMIN_CATALOG_CACHE is not None:
+            return _ADMIN_CATALOG_CACHE
 
-    cursor.execute("SELECT id, cluster_id, area_nombre, nombre FROM carreras ORDER BY nombre ASC")
-    carreras = [dict(r) for r in cursor.fetchall()]
+        conn = get_db_connection()
+        cursor = conn.cursor()
 
-    cursor.execute("""
-        SELECT o.id, o.carrera_id, c.nombre as carrera_nombre,
-               o.universidad_id, u.siglas as universidad_siglas,
-               o.costo_promedio, o.matricula
-        FROM oferta_universidad o
-        JOIN carreras c ON o.carrera_id = c.id
-        JOIN universidades u ON o.universidad_id = u.id
-        ORDER BY c.nombre ASC
-    """)
-    oferta = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT id, siglas, nombre, tipo FROM universidades ORDER BY siglas ASC")
+        universidades = [dict(r) for r in cursor.fetchall()]
 
-    conn.close()
-    return {
-        "universidades": universidades,
-        "carreras": carreras,
-        "oferta": oferta
-    }
+        cursor.execute("SELECT id, cluster_id, area_nombre, nombre FROM carreras ORDER BY nombre ASC")
+        carreras = [dict(r) for r in cursor.fetchall()]
+
+        cursor.execute("""
+            SELECT o.id, o.carrera_id, c.nombre as carrera_nombre,
+                   o.universidad_id, u.siglas as universidad_siglas,
+                   o.costo_promedio, o.matricula
+            FROM oferta_universidad o
+            JOIN carreras c ON o.carrera_id = c.id
+            JOIN universidades u ON o.universidad_id = u.id
+            ORDER BY c.nombre ASC
+        """)
+        oferta = [dict(r) for r in cursor.fetchall()]
+
+        conn.close()
+        _ADMIN_CATALOG_CACHE = {
+            "universidades": universidades,
+            "carreras": carreras,
+            "oferta": oferta
+        }
+        return _ADMIN_CATALOG_CACHE
 
 @router.post("/admin/oferta")
 def update_or_create_offer(data: UpdateOfferSchema):
@@ -521,6 +630,8 @@ def update_or_create_offer(data: UpdateOfferSchema):
     """, (data.carrera_id, data.universidad_id, data.costo_promedio, data.matricula))
     conn.commit()
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
 
     return {"status": "success", "message": "Oferta universitaria actualizada correctamente"}
 
@@ -541,6 +652,8 @@ def create_career(data: CreateCareerSchema):
     """, (carrera_id, data.universidad_id, data.costo_promedio, data.matricula))
     conn.commit()
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
 
     return {
         "status": "success",
@@ -574,11 +687,16 @@ def update_career(carrera_id: int, data: UpdateCareerSchema):
             params.append(carrera_id)
             cursor.execute(f"UPDATE carreras SET {', '.join(fields)} WHERE id = ?", tuple(params))
             conn.commit()
+    except HTTPException:
+        conn.close()
+        raise
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Carrera actualizada correctamente."}
 
 @router.delete("/admin/carreras/{carrera_id}")
@@ -595,11 +713,16 @@ def delete_career(carrera_id: int):
         cursor.execute("DELETE FROM oferta_universidad WHERE carrera_id = ?", (carrera_id,))
         cursor.execute("DELETE FROM carreras WHERE id = ?", (carrera_id,))
         conn.commit()
+    except HTTPException:
+        conn.close()
+        raise
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Carrera y sus ofertas asociadas eliminadas correctamente."}
 
 @router.post("/admin/universidades")
@@ -621,6 +744,8 @@ def create_university(data: CreateUniversitySchema):
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": f"Universidad {data.siglas} creada con éxito", "id": new_id}
 
 @router.delete("/admin/universidades/{universidad_id}")
@@ -636,11 +761,16 @@ def delete_university(universidad_id: int):
         cursor.execute("DELETE FROM oferta_universidad WHERE universidad_id = ?", (universidad_id,))
         cursor.execute("DELETE FROM universidades WHERE id = ?", (universidad_id,))
         conn.commit()
+    except HTTPException:
+        conn.close()
+        raise
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Universidad y sus aranceles asociados eliminados correctamente."}
 
 @router.delete("/admin/oferta/{oferta_id}")
@@ -655,10 +785,65 @@ def delete_offer(oferta_id: int):
 
         cursor.execute("DELETE FROM oferta_universidad WHERE id = ?", (oferta_id,))
         conn.commit()
+    except HTTPException:
+        conn.close()
+        raise
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=500, detail=str(e))
 
     conn.close()
+    invalidate_catalog_cache()
+    trigger_background_snapshot(force=True)
     return {"status": "success", "message": "Oferta desvinculada correctamente."}
+
+
+# ==============================================================================
+# FEEDBACK ANÓNIMO DE RENDIMIENTO Y USABILIDAD (SIN PII - LEY N° 29733)
+# ==============================================================================
+@router.post("/feedback")
+def submit_feedback(data: FeedbackInputSchema):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    rol_limpio = data.rol.strip().lower() if data.rol else "estudiante"
+    if rol_limpio not in ("estudiante", "tutor", "apoderado"):
+        rol_limpio = "estudiante"
+    comentario_limpio = data.comentario.strip() if data.comentario and data.comentario.strip() else None
+
+    try:
+        cursor.execute("""
+            INSERT INTO feedback_usuarios (rol, calificacion_rendimiento, comentario)
+            VALUES (?, ?, ?)
+        """, (rol_limpio, data.calificacion_rendimiento, comentario_limpio))
+        conn.commit()
+    except Exception as e:
+        conn.close()
+        raise HTTPException(status_code=500, detail=f"No se pudo registrar el comentario: {e}")
+
+    conn.close()
+    return {"status": "success", "message": "Gracias por tu comentario sobre el rendimiento de la plataforma."}
+
+
+@router.get("/admin/feedback")
+def list_feedback():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*), AVG(calificacion_rendimiento) FROM feedback_usuarios")
+    row = cursor.fetchone()
+    total = row[0] if row else 0
+    promedio = round(float(row[1]), 2) if row and row[1] is not None else 0.0
+
+    cursor.execute("""
+        SELECT id, rol, calificacion_rendimiento, comentario, DATE(fecha) as fecha
+        FROM feedback_usuarios
+        ORDER BY id DESC
+        LIMIT 20
+    """)
+    items = [dict(r) for r in cursor.fetchall()]
+    conn.close()
+    return {
+        "total": total,
+        "promedio_calificacion": promedio,
+        "comentarios": items
+    }
 

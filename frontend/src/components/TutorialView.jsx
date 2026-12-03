@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 
 export default function TutorialView({ studentName, avatar, onStartTest, onGoHome }) {
@@ -18,7 +19,7 @@ export default function TutorialView({ studentName, avatar, onStartTest, onGoHom
         <div className="flex justify-between items-center px-8 h-full max-w-[80rem] mx-auto">
           {/* Brand */}
           <div className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-white font-manrope">
-            <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+            <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} className="h-16 w-auto object-contain drop-shadow-lg" />
             <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
               Test - Colegio San Marcelo
             </span>
@@ -47,10 +48,12 @@ export default function TutorialView({ studentName, avatar, onStartTest, onGoHom
           className="w-full md:w-1/3 flex justify-center shrink-0 relative"
         >
           <div className="absolute inset-0 bg-primary/5 rounded-full blur-[60px] -z-10 w-64 h-64 mx-auto top-10"></div>
-          <img 
-            src={avatarImage} 
-            alt="Tu Avatar" 
-            className="w-64 md:w-80 h-auto object-cover rounded-full drop-shadow-2xl mix-blend-multiply" 
+          <Image
+            src={avatarImage}
+            alt="Tu Avatar"
+            width={320}
+            height={320}
+            className="w-64 md:w-80 h-auto object-cover rounded-full drop-shadow-2xl mix-blend-multiply"
           />
         </motion.div>
 

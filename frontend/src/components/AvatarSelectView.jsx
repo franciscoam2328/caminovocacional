@@ -1,5 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
 import React from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 
 export default function AvatarSelectView({ studentName, onSelect, onGoHome, onGoTest }) {
@@ -15,7 +15,7 @@ export default function AvatarSelectView({ studentName, onSelect, onGoHome, onGo
         <div className="flex justify-between items-center px-8 h-full max-w-[80rem] mx-auto">
           {/* Brand */}
           <div className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-white font-manrope">
-            <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+            <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} className="h-16 w-auto object-contain drop-shadow-lg" />
             <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
               Test - Colegio San Marcelo
             </span>
@@ -58,7 +58,7 @@ export default function AvatarSelectView({ studentName, onSelect, onGoHome, onGo
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
             className="w-64 h-64 mb-8 relative z-10 transition-transform duration-500 group-hover:scale-105"
           >
-            <img alt="Estudiante Masculino" className="w-full h-full object-cover rounded-full border-4 border-white/50 shadow-xl mix-blend-multiply" src="/avatars/boy_school.png" />
+            <Image alt="Estudiante Masculino" width={256} height={256} className="w-full h-full object-cover rounded-full border-4 border-white/50 shadow-xl mix-blend-multiply" src="/avatars/boy_school.png" />
           </motion.div>
           {/* Action Button */}
           <button className="mt-auto relative z-10 w-full py-4 px-8 rounded-xl bg-surface-container hover:bg-gradient-to-r hover:from-primary hover:to-secondary text-primary hover:text-on-primary font-label-md text-label-md tracking-wide shadow-sm hover:shadow-[0_0_20px_rgba(0,89,187,0.3)] transition-all duration-300 flex items-center justify-center gap-2 group/btn">
@@ -77,7 +77,7 @@ export default function AvatarSelectView({ studentName, onSelect, onGoHome, onGo
             transition={{ duration: 4, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}
             className="w-64 h-64 mb-8 relative z-10 transition-transform duration-500 group-hover:scale-105"
           >
-            <img alt="Estudiante Femenina" className="w-full h-full object-cover rounded-full border-4 border-white/50 shadow-xl mix-blend-multiply" src="/avatars/girl_school.png" />
+            <Image alt="Estudiante Femenina" width={256} height={256} className="w-full h-full object-cover rounded-full border-4 border-white/50 shadow-xl mix-blend-multiply" src="/avatars/girl_school.png" />
           </motion.div>
           {/* Action Button */}
           <button className="mt-auto relative z-10 w-full py-4 px-8 rounded-xl bg-surface-container hover:bg-gradient-to-r hover:from-primary hover:to-secondary text-primary hover:text-on-primary font-label-md text-label-md tracking-wide shadow-sm hover:shadow-[0_0_20px_rgba(0,89,187,0.3)] transition-all duration-300 flex items-center justify-center gap-2 group/btn">

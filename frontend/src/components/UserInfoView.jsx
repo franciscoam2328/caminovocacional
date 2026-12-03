@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { loginUser } from '@/infrastructure/api';
 
@@ -6,7 +7,9 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
   const [codigo, setCodigo] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isWakingUp, setIsWakingUp] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const wakeTimerRef = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -16,7 +19,9 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
     }
 
     setIsLoading(true);
+    setIsWakingUp(false);
     setErrorMessage('');
+    wakeTimerRef.current = setTimeout(() => setIsWakingUp(true), 3000);
 
     try {
       const response = await loginUser(codigo.trim(), password.trim());
@@ -26,7 +31,9 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
     } catch (err) {
       setErrorMessage(err.message || "Código o contraseña incorrectos. Verifica tus datos con tu tutor.");
     } finally {
+      clearTimeout(wakeTimerRef.current);
       setIsLoading(false);
+      setIsWakingUp(false);
     }
   };
 
@@ -42,7 +49,7 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
         <div className="flex justify-between items-center w-full px-8 h-full max-w-container-max mx-auto">
           {/* Brand */}
           <div className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-white font-manrope">
-            <img src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" className="h-16 w-auto object-contain drop-shadow-lg" />
+            <Image src="/insignia_san_marcelo.jpg" alt="Insignia San Marcelo" width={64} height={64} className="h-16 w-auto object-contain drop-shadow-lg" />
             <span className="text-xl font-bold tracking-tight text-white hidden sm:block">
               Test - Colegio San Marcelo
             </span>
@@ -138,7 +145,7 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
               {isLoading ? (
                 <>
                   <span className="material-symbols-outlined text-sm animate-spin">autorenew</span>
-                  Verificando...
+                  {isWakingUp ? "Preparando tu acceso, espera un momento (hasta 1 min)..." : "Verificando..."}
                 </>
               ) : (
                 <>
@@ -150,8 +157,9 @@ export default function UserInfoView({ onLoginSuccess, onGoHome, onGoTest }) {
           </div>
         </form>
 
-        <p className="mt-6 text-[11px] text-slate-400 text-center">
-          ¿Problemas para acceder? Consulta con tu docente tutor o administrador del sistema.
+        <p className="mt-6 text-[11px] text-slate-400 text-center leading-relaxed">
+          ¿Olvidaste tu contraseña o necesitas ayuda? Consulta con tu docente tutor.<br />
+          <strong className="text-slate-500">Horario de atención de Tutoría:</strong> Lunes a Viernes, de 2:00 p.m. a 6:00 p.m. (La página funciona las 24 horas).
         </p>
       </div>
     </motion.div>

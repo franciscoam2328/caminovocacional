@@ -78,11 +78,19 @@ export async function fetchAdminDashboard() {
 }
 
 /**
- * Lista todos los estudiantes registrados y su estado de evaluación
+ * Lista estudiantes registrados con soporte de paginación opcional
+ * @param {number|null} [limit=50] - Máximo de estudiantes por página
+ * @param {number} [offset=0] - Desplazamiento inicial
  */
-export async function fetchAdminStudents() {
+export async function fetchAdminStudents(limit = 50, offset = 0) {
     try {
-        const res = await fetch(`${API_URL}/admin/students`);
+        const params = new URLSearchParams();
+        if (limit !== null && limit !== undefined) {
+            params.set('limit', String(limit));
+            params.set('offset', String(offset));
+        }
+        const query = params.toString() ? `?${params.toString()}` : '';
+        const res = await fetch(`${API_URL}/admin/students${query}`);
         if (!res.ok) throw new Error("Error al listar estudiantes");
         return await res.json();
     } catch (error) {
@@ -303,6 +311,41 @@ export async function deleteOffer(offerId) {
         return await res.json();
     } catch (error) {
         console.error("Error en deleteOffer:", error);
+        throw error;
+    }
+}
+
+/**
+ * Envía comentarios anónimos de rendimiento y usabilidad (sin PII)
+ */
+export async function submitUserFeedback(feedbackData) {
+    try {
+        const res = await fetch(`${API_URL}/feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(feedbackData)
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || "Error al enviar comentario");
+        }
+        return await res.json();
+    } catch (error) {
+        console.error("Error en submitUserFeedback:", error);
+        throw error;
+    }
+}
+
+/**
+ * Obtiene resumen de feedback de usuarios para el panel administrativo
+ */
+export async function fetchAdminFeedback() {
+    try {
+        const res = await fetch(`${API_URL}/admin/feedback`);
+        if (!res.ok) throw new Error("Error al consultar feedback");
+        return await res.json();
+    } catch (error) {
+        console.error("Error en fetchAdminFeedback:", error);
         throw error;
     }
 }

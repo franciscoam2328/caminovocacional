@@ -30,6 +30,10 @@ export default function AdminDashboardView({ onLogout }) {
     ultimos_registros: []
   });
   const [students, setStudents] = useState([]);
+  const STUDENTS_PAGE_SIZE = 20;
+  const [studentsOffset, setStudentsOffset] = useState(0);
+  const [studentsTotal, setStudentsTotal] = useState(0);
+  const [studentsHasMore, setStudentsHasMore] = useState(false);
   const [catalog, setCatalog] = useState({
     universidades: [],
     carreras: [],
@@ -119,12 +123,17 @@ export default function AdminDashboardView({ onLogout }) {
     try {
       const [dash, studs, cat] = await Promise.all([
         fetchAdminDashboard().catch(() => null),
-        fetchAdminStudents().catch(() => null),
+        fetchAdminStudents(STUDENTS_PAGE_SIZE, 0).catch(() => null),
         fetchAdminCatalog().catch(() => null)
       ]);
 
       if (dash) setDashboardData(dash);
-      if (studs && studs.students) setStudents(studs.students);
+      if (studs && studs.students) {
+        setStudents(studs.students);
+        setStudentsOffset(studs.offset || 0);
+        setStudentsTotal(typeof studs.total === 'number' ? studs.total : studs.students.length);
+        setStudentsHasMore(Boolean(studs.has_more));
+      }
       if (cat) {
         setCatalog(cat);
         if (cat.universidades.length > 0) {
@@ -139,6 +148,20 @@ export default function AdminDashboardView({ onLogout }) {
       console.error("Error al cargar datos administrativos:", e);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleChangeStudentsPage = async (nextOffset) => {
+    try {
+      const studs = await fetchAdminStudents(STUDENTS_PAGE_SIZE, Math.max(0, nextOffset));
+      if (studs && studs.students) {
+        setStudents(studs.students);
+        setStudentsOffset(studs.offset || 0);
+        setStudentsTotal(typeof studs.total === 'number' ? studs.total : studs.students.length);
+        setStudentsHasMore(Boolean(studs.has_more));
+      }
+    } catch (e) {
+      console.error("Error al paginar estudiantes:", e);
     }
   };
 
@@ -752,13 +775,15 @@ export default function AdminDashboardView({ onLogout }) {
                 />
               </div>
               <span className="text-xs font-semibold text-slate-500 self-end sm:self-center">
-                Mostrando {filteredStudents.length} de {students.length} alumnos
+                Mostrando {filteredStudents.length} en página (Total registrados: {studentsTotal || students.length})
               </span>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-8">
               <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <h3 className="font-bold text-slate-800 text-sm">Alumnos Registrados en Supabase</h3>
+                <h3 className="font-bold text-slate-800 text-sm">
+                  {dashboardData.modo_contingencia ? "Alumnos Registrados (Modo Contingencia SQLite)" : "Alumnos Registrados en Base de Datos Cloud"}
+                </h3>
                 <span className="text-xs bg-primary/10 text-primary font-bold px-3 py-1 rounded-full">
                   Colegio San Marcelo
                 </span>
@@ -852,6 +877,31 @@ export default function AdminDashboardView({ onLogout }) {
                   </tbody>
                 </table>
               </div>
+              {(studentsOffset > 0 || studentsHasMore) && (
+                <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-between text-xs">
+                  <span className="text-slate-500 font-medium">
+                    Página {Math.floor(studentsOffset / STUDENTS_PAGE_SIZE) + 1} de {Math.max(1, Math.ceil((studentsTotal || students.length) / STUDENTS_PAGE_SIZE))}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={studentsOffset === 0}
+                      onClick={() => handleChangeStudentsPage(studentsOffset - STUDENTS_PAGE_SIZE)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 hover:bg-slate-100 transition-colors"
+                    >
+                      Anterior
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!studentsHasMore}
+                      onClick={() => handleChangeStudentsPage(studentsOffset + STUDENTS_PAGE_SIZE)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-bold disabled:opacity-40 hover:bg-slate-100 transition-colors"
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

@@ -58,4 +58,10 @@ class CreateUniversitySchema(BaseModel):
     nombre: str = Field(..., min_length=3, max_length=150, description="Nombre de la institución")
     tipo: str = Field("Privada", max_length=30, description="Pública o Privada")
 
+class FeedbackInputSchema(BaseModel):
+    rol: str = Field("estudiante", max_length=30, description="Rol anónimo: estudiante, tutor o apoderado")
+    calificacion_rendimiento: int = Field(..., ge=1, le=5, description="Calificación de rapidez y claridad (1 a 5)")
+    comentario: Optional[str] = Field(None, max_length=500, description="Comentario opcional sin datos personales")
+
+
 
