@@ -1,7 +1,7 @@
 export const QUESTIONS = [
   {
     "id": 1,
-    "text": "Construir gabinetes para cocina.",
+    "text": "Construir muebles de cocina.",
     "category": "R"
   },
   {
@@ -136,7 +136,7 @@ export const QUESTIONS = [
   },
   {
     "id": 28,
-    "text": "Bailar jazz o tap.",
+    "text": "Bailar jazz o tap (baile de claqué o zapateo).",
     "category": "A"
   },
   {
@@ -166,7 +166,7 @@ export const QUESTIONS = [
   },
   {
     "id": 34,
-    "text": "Realizar terapia de rehabilitación.",
+    "text": "Realizar terapia física de rehabilitación a pacientes.",
     "category": "S"
   },
   {
@@ -176,7 +176,7 @@ export const QUESTIONS = [
   },
   {
     "id": 36,
-    "text": "Enseñar a niños a jugar deportes.",
+    "text": "Enseñar a niños a practicar deportes.",
     "category": "S"
   },
   {
@@ -201,12 +201,12 @@ export const QUESTIONS = [
   },
   {
     "id": 41,
-    "text": "Comprar y vender acciones y bonos.",
+    "text": "Comprar y vender acciones y bonos (inversiones financieras en la bolsa).",
     "category": "E"
   },
   {
     "id": 42,
-    "text": "Administrar una tienda minorista.",
+    "text": "Administrar una tienda de venta al público (al por menor).",
     "category": "E"
   },
   {
@@ -281,7 +281,7 @@ export const QUESTIONS = [
   },
   {
     "id": 57,
-    "text": "Hacer inventario de suministros utilizando un dispositivo portátil.",
+    "text": "Hacer inventario de suministros utilizando un dispositivo portátil (como una tablet o un lector de códigos).",
     "category": "C"
   },
   {

@@ -3,7 +3,7 @@
     {
       "id_modelo": "Arquitectura y Diseño",
       "nombre_mostrar": "Arquitectura y Urbanismo",
-      "descripcion": "Diseño de espacios, edificios y planeamiento urbano.",
+      "descripcion": "Diseño arquitectónico creativo, cálculo técnico, construcción de espacios y planeamiento urbano.",
       "universidades": [
         {
           "nombre": "UPAO",
@@ -28,8 +28,8 @@
         }
       ],
       "vector_ideal_riasec": [
-        40,
-        45,
+        44,
+        44,
         48,
         20,
         30,
@@ -354,7 +354,7 @@
     {
       "id_modelo": "Ingeniería y Tecnología",
       "nombre_mostrar": "Ingeniería de Sistemas y Software",
-      "descripcion": "Programación, desarrollo de software, Inteligencia Artificial y datos.",
+      "descripcion": "Desarrollo de software, Inteligencia Artificial, datos, redes e infraestructura tecnológica (enfoque analítico y práctico según especialidad).",
       "universidades": [
         {
           "nombre": "UPAO",
@@ -393,7 +393,7 @@
         }
       ],
       "vector_ideal_riasec": [
-        35,
+        38,
         50,
         25,
         20,
@@ -496,8 +496,8 @@
     },
     {
       "id_modelo": "Ingeniería y Tecnología",
-      "nombre_mostrar": "Otras Ingenierías (Industrial, Ambiental, etc.)",
-      "descripcion": "Optimización de procesos, gestión ambiental e industrias diversas.",
+      "nombre_mostrar": "Ingeniería Industrial",
+      "descripcion": "Optimización de procesos productivos, logística, gestión de operaciones y calidad empresarial.",
       "universidades": [
         {
           "nombre": "UPAO",
@@ -508,40 +508,76 @@
         },
         {
           "nombre": "UNT",
-          "carrera_exacta": "Ing. Industrial / Ambiental / Minas",
+          "carrera_exacta": "Ingeniería Industrial",
           "tipo": "Pública",
           "costo_promedio": "S/ 0",
           "matricula": "S/ 100"
         },
         {
           "nombre": "UPN",
-          "carrera_exacta": "Ing. Industrial / Ambiental / Empresarial",
+          "carrera_exacta": "Ingeniería Industrial",
           "tipo": "Privada",
           "costo_promedio": "S/ 650",
           "matricula": "S/ 370"
         },
         {
           "nombre": "UCT",
-          "carrera_exacta": "Ing. Industrial / Ambiental / Minas",
+          "carrera_exacta": "Ingeniería Industrial",
           "tipo": "Privada",
           "costo_promedio": "S/ 450",
           "matricula": "S/ 180"
         },
         {
           "nombre": "UTP",
-          "carrera_exacta": "Ing. Industrial / Empresarial",
+          "carrera_exacta": "Ingeniería Industrial",
           "tipo": "Privada",
           "costo_promedio": "S/ 600",
           "matricula": "S/ 180"
         }
       ],
       "vector_ideal_riasec": [
-        40,
+        38,
         45,
         20,
-        30,
-        40,
-        35
+        25,
+        45,
+        40
+      ]
+    },
+    {
+      "id_modelo": "Ingeniería y Tecnología",
+      "nombre_mostrar": "Ingeniería Ambiental",
+      "descripcion": "Gestión ambiental, sostenibilidad, evaluación de impacto ecológico y trabajo de campo.",
+      "universidades": [
+        {
+          "nombre": "UNT",
+          "carrera_exacta": "Ingeniería Ambiental",
+          "tipo": "Pública",
+          "costo_promedio": "S/ 0",
+          "matricula": "S/ 100"
+        },
+        {
+          "nombre": "UPN",
+          "carrera_exacta": "Ingeniería Ambiental",
+          "tipo": "Privada",
+          "costo_promedio": "S/ 650",
+          "matricula": "S/ 370"
+        },
+        {
+          "nombre": "UCT",
+          "carrera_exacta": "Ingeniería Ambiental",
+          "tipo": "Privada",
+          "costo_promedio": "S/ 450",
+          "matricula": "S/ 180"
+        }
+      ],
+      "vector_ideal_riasec": [
+        44,
+        50,
+        20,
+        34,
+        25,
+        28
       ]
     },
     {
@@ -767,13 +803,13 @@
       ]
     },
     {
-      "id_modelo": "Ciencias de la Salud",
-      "nombre_mostrar": "Psicología y Orientación",
-      "descripcion": "Salud mental, bienestar emocional y psicoterapia.",
+      "id_modelo": "Educación y Humanidades",
+      "nombre_mostrar": "Orientación Educativa y Vocacional",
+      "descripcion": "Acompañamiento pedagógico, tutoría escolar, orientación vocacional y desarrollo personal.",
       "universidades": [
         {
           "nombre": "UPAO",
-          "carrera_exacta": "Psicología",
+          "carrera_exacta": "Psicología / Educación",
           "tipo": "Privada",
           "costo_promedio": "S/ 620",
           "matricula": "S/ 300"
@@ -787,14 +823,14 @@
         },
         {
           "nombre": "UCV",
-          "carrera_exacta": "Psicología",
+          "carrera_exacta": "Psicología / Educación",
           "tipo": "Privada",
           "costo_promedio": "S/ 500",
           "matricula": "S/ 600 (anual)"
         },
         {
           "nombre": "UCT",
-          "carrera_exacta": "Psicología",
+          "carrera_exacta": "Psicología / Educación",
           "tipo": "Privada",
           "costo_promedio": "S/ 450",
           "matricula": "S/ 180"
@@ -808,18 +844,18 @@
         }
       ],
       "vector_ideal_riasec": [
-        20,
-        45,
-        30,
+        18,
+        36,
+        32,
         50,
-        30,
-        25
+        38,
+        32
       ]
     },
     {
       "id_modelo": "Ciencias de la Salud",
       "nombre_mostrar": "Psicología",
-      "descripcion": "Estudio del comportamiento humano, clínica y recursos humanos.",
+      "descripcion": "Estudio científico del comportamiento humano, evaluación diagnóstica, salud mental y psicoterapia.",
       "universidades": [
         {
           "nombre": "UPAO",
@@ -859,11 +895,11 @@
       ],
       "vector_ideal_riasec": [
         20,
-        45,
-        30,
+        48,
+        28,
         50,
-        30,
-        25
+        24,
+        24
       ]
     }
   ]

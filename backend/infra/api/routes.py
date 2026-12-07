@@ -127,9 +127,13 @@ def get_predict_catalog():
                     "matricula": f"S/ {int(off['matricula'])}" if off["matricula"] > 0 else "S/ 0"
                 })
 
+            career_json_aliases = {
+                "ingenieria de sistemas / informatica / software": "ingenieria de sistemas y software",
+            }
             for dbc in db_carreras:
                 norm_name = normalize_text(dbc["nombre"])
-                json_match = carreras_json_map.get(norm_name)
+                lookup_name = career_json_aliases.get(norm_name, norm_name)
+                json_match = carreras_json_map.get(lookup_name)
 
                 if json_match:
                     vector_riasec = json_match.get("vector_ideal_riasec", DEFAULT_CENTROID)
